@@ -17,6 +17,10 @@ jest.mock('@services/backgroundTasks', () => ({
   },
 }));
 
+jest.mock('@services/lncrawl/mirror', () => ({
+  mirrorToLncrawl: jest.fn(),
+}));
+
 jest.mock('@database/db', () => ({
   dbManager: {
     write: jest.fn(),

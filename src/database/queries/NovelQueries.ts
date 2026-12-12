@@ -46,6 +46,7 @@ import {
   createNovelTriggerQueryDelete,
   createNovelTriggerQueryInsert,
 } from '@database/queryStrings/triggers';
+import { mirrorToLncrawl } from '@services/lncrawl/mirror';
 
 const getBuiltInDefaultCategory = async (tx: TransactionParameter) => {
   const defaultCategory = await tx
@@ -266,6 +267,7 @@ export const switchNovelToLibraryQuery = async (
     if (newInLibrary) {
       await updateNovelSchedule(novel.id);
     }
+    mirrorToLncrawl([novel], newInLibrary);
     return { ...novel, inLibrary: newInLibrary };
   } else {
     const sourceNovel = await fetchNovel(pluginId, novelPath);
@@ -294,6 +296,7 @@ export const switchNovelToLibraryQuery = async (
       });
       await updateNovelSchedule(novelId);
       showToast(getString('browseScreen.addedToLibrary'));
+      mirrorToLncrawl([{ pluginId, path: novelPath }]);
       return getNovelById(novelId);
     }
   }
@@ -304,6 +307,15 @@ export const switchNovelToLibraryQuery = async (
  */
 export const removeNovelsFromLibrary = async (novelIds: number[]) => {
   if (!novelIds.length) return;
+  mirrorToLncrawl(
+    dbManager.allSync(
+      dbManager
+        .select({ pluginId: novelSchema.pluginId, path: novelSchema.path })
+        .from(novelSchema)
+        .where(inArray(novelSchema.id, novelIds)),
+    ),
+    false,
+  );
 
   await dbManager.write(async tx => {
     await tx
@@ -521,6 +533,14 @@ export const updateNovelCategories = async (
       }
     }
   });
+  mirrorToLncrawl(
+    dbManager.allSync(
+      dbManager
+        .select({ pluginId: novelSchema.pluginId, path: novelSchema.path })
+        .from(novelSchema)
+        .where(inArray(novelSchema.id, novelIds)),
+    ),
+  );
 };
 
 type RestoreColumns = { keys: string[]; columns: SQLiteColumn[] };

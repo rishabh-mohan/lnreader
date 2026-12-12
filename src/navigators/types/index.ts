@@ -21,6 +21,7 @@ export type RootStackParamList = {
   BrowseSettings: undefined;
   PluginDetails: { pluginId: string };
   GlobalSearchScreen: { searchText?: string };
+  CombinedBrowse: undefined;
   Migration: undefined;
   SourceNovels: { pluginId: string };
   MigrateNovel: { novel: NovelInfo };
@@ -156,6 +157,10 @@ export type MigrationScreenProps = NativeStackScreenProps<
 export type MigrateNovelScreenProps = NativeStackScreenProps<
   RootStackParamList,
   'MigrateNovel'
+>;
+export type CombinedBrowseScreenProps = NativeStackScreenProps<
+  RootStackParamList,
+  'CombinedBrowse'
 >;
 export type SourceNovelsScreenProps = NativeStackScreenProps<
   RootStackParamList,

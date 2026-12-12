@@ -1032,6 +1032,55 @@ export const getNextChapter = async (
     .get();
 };
 
+/** Chapters after this one in reading order (same conditions as getNextChapter). */
+export const getChaptersAfterCount = async (
+  novelId: number,
+  chapterPosition: number,
+  page: string,
+  excludedScanlators?: string[],
+) => {
+  const conditions = [
+    eq(chapterSchema.novelId, novelId),
+    or(
+      and(
+        eq(chapterSchema.page, castInt(page)),
+        gt(chapterSchema.position, castInt(chapterPosition)),
+      ),
+      gt(chapterSchema.page, castInt(page)),
+    ),
+    scanlatorFilterToSQL(excludedScanlators),
+  ].filter(Boolean) as any[];
+
+  return dbManager.$count(chapterSchema, and(...conditions));
+};
+
+/**
+ * Typical reading time of one chapter of this novel, in ms: the median time
+ * spent on the last 5 finished chapters. Chapters under 30 s (skipped or
+ * skimmed) or over 2 h (left open) don't count. Undefined with fewer than 3.
+ */
+export const getRecentChapterReadingTime = async (novelId: number) => {
+  const rows = await dbManager
+    .select({ timeSpent: chapterSchema.timeSpent })
+    .from(chapterSchema)
+    .where(
+      and(
+        eq(chapterSchema.novelId, novelId),
+        eq(chapterSchema.unread, false),
+        sql`${chapterSchema.timeSpent} BETWEEN 30000 AND 7200000`,
+      ),
+    )
+    .orderBy(desc(chapterSchema.readTime))
+    .limit(5)
+    .all();
+  if (rows.length < 3) {
+    return undefined;
+  }
+  const times = rows.map(r => r.timeSpent ?? 0).sort((a, b) => a - b);
+  const mid = Math.floor(times.length / 2);
+  return times.length % 2 ? times[mid] : (times[mid - 1] + times[mid]) / 2;
+};
+
 const getReadDownloadedChapters = async () =>
   dbManager
     .select({

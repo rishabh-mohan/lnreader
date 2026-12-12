@@ -172,6 +172,19 @@ td {
   padding-bottom: 16px;
 }
 
+.finish-estimate {
+  text-align: center;
+  font-family: var(--readerSettings-fontFamily);
+  font-size: 13px;
+  opacity: 0.6;
+  padding: 8px var(--readerSettings-padding) 16px;
+  user-select: none;
+}
+
+.finish-estimate:empty {
+  display: none;
+}
+
 .d-none {
   display: none;
 }
@@ -224,11 +237,7 @@ td {
 mark.lnreader-search-match {
   border-radius: 2px;
   color: inherit;
-  background-color: color-mix(
-    in srgb,
-    var(--theme-tertiary) 55%,
-    transparent
-  );
+  background-color: color-mix(in srgb, var(--theme-tertiary) 55%, transparent);
 }
 
 mark.lnreader-search-match-active {

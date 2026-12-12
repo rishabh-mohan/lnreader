@@ -80,33 +80,65 @@ const ContinuousScrollStatus = () => {
   }
 };
 
+const WORDS_PER_MINUTE = 250;
+
+/**
+ * "About 3 h 20 min to finish (42 chapters left)" for the chapters after this
+ * one. Uses how long the reader has recently taken per chapter of this novel
+ * (measured by the app); until there's enough of that, assumes every chapter
+ * is as long as this one, read at an average speed. Empty until the count is known.
+ */
+const finishEstimate = () => {
+  const left = reader.chaptersLeft;
+  if (!left || !reader.strings.finishEstimate) {
+    return '';
+  }
+  let minutes;
+  if (reader.msPerChapter) {
+    minutes = (reader.msPerChapter * left) / 60000;
+  } else {
+    const words = (reader.chapterElement.innerText.match(/\S+/g) || []).length;
+    minutes = (words * left) / WORDS_PER_MINUTE;
+  }
+  minutes = Math.max(1, Math.round(minutes));
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  const time = h ? (m ? `${h} h ${m} min` : `${h} h`) : `${m} min`;
+  return reader.strings.finishEstimate
+    .replace('%{time}', time)
+    .replace('%{chapters}', String(left));
+};
+
 const ChapterEnding = () => {
   return () =>
     // Subscribes to chapter swaps, which replace `reader.strings`.
     reader.chapterVersion.val >= 0 && reader.generalSettings.val.pageReader
       ? div()
       : reader.generalSettings.val.infiniteScroll
-      ? ContinuousScrollStatus()
-      : div(() =>
-          div(
-            div({ class: 'info-text' }, reader.strings.finished),
-            // Reading `adjacentVersion` subscribes this binding to the adjacent
-            // chapters (and the chapter's strings) being pushed in after the
-            // chapter itself was rendered.
-            reader.adjacentVersion.val >= 0 && reader.nextChapter
-              ? button(
-                  {
-                    class: 'next-button',
-                    onclick: e => {
-                      e.stopPropagation();
-                      reader.post({ type: 'next' });
-                    },
-                  },
-                  reader.strings.nextChapter,
-                )
-              : div({ class: 'info-text' }, reader.strings.noNextChapter),
-          ),
-        );
+        ? ContinuousScrollStatus()
+        : div(() =>
+            div(
+              div({ class: 'info-text' }, reader.strings.finished),
+              // Reading `adjacentVersion` subscribes this binding to the adjacent
+              // chapters (and the chapter's strings) being pushed in after the
+              // chapter itself was rendered.
+              reader.adjacentVersion.val >= 0 && reader.nextChapter
+                ? div(
+                    button(
+                      {
+                        class: 'next-button',
+                        onclick: e => {
+                          e.stopPropagation();
+                          reader.post({ type: 'next' });
+                        },
+                      },
+                      reader.strings.nextChapter,
+                    ),
+                    div({ class: 'finish-estimate' }, finishEstimate()),
+                  )
+                : div({ class: 'info-text' }, reader.strings.noNextChapter),
+            ),
+          );
 };
 
 const Scrollbar = () => {

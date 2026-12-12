@@ -52,6 +52,8 @@ jest.mock('@database/queries/ChapterQueries', () => ({
   getChapterByPath: (...args: unknown[]) => mockGetChapterByPath(...args),
   getChapterCount: (...args: unknown[]) => mockGetChapterCount(...args),
   getNextChapter: (...args: unknown[]) => mockGetNextChapter(...args),
+  getChaptersAfterCount: () => Promise.resolve(0),
+  getRecentChapterReadingTime: () => Promise.resolve(undefined),
   getPrevChapter: (...args: unknown[]) => mockGetPrevChapter(...args),
   insertChapters: (...args: unknown[]) => mockInsertChapters(...args),
 }));

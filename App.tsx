@@ -17,6 +17,7 @@ import CrashRecoveryGate from '@components/AppErrorBoundary/CrashRecoveryGate';
 import HiddenWebViewHost from '@components/HiddenWebViewHost';
 import ChallengeVerificationHost from '@components/ChallengeVerificationHost';
 import AppLockGate from '@components/AppLock/AppLockGate';
+import ChallengeSolver from '@components/ChallengeSolver';
 
 import Main from './src/navigators/Main';
 import { useInitDatabase } from '@database/db';
@@ -110,6 +111,7 @@ const Application = () => {
       <ReducedMotionConfig
         mode={reduceAppAnimations ? ReduceMotion.Always : ReduceMotion.System}
       />
+      <ChallengeSolver />
       <KeyboardProvider>
         <AppErrorBoundary>
           <SafeAreaProvider>

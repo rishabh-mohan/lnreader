@@ -8,7 +8,15 @@ import {
   useFilteredInstalledPlugins,
 } from '@hooks/persisted';
 import { useFocusEffect } from '@react-navigation/native';
+import {
+  LNCRAWL_PLUGIN_ID,
+  withoutLncrawl,
+} from '@hooks/persisted/pluginSelectors';
 import { resolveSharedUrl } from '@services/share/resolveSharedUrl';
+import {
+  partitionByHealth,
+  recordSourceResult,
+} from '@services/aggregate/sourceHealth';
 
 interface Props {
   defaultSearchText?: string;
@@ -43,9 +51,18 @@ export const useGlobalSearch = ({
     }, []),
   );
 
-  const filteredInstalledPlugins = useFilteredInstalledPlugins();
+  const installedPlugins = useFilteredInstalledPlugins();
+  const filteredInstalledPlugins = useMemo(
+    () => withoutLncrawl(installedPlugins),
+    [installedPlugins],
+  );
 
   const [searchResults, setSearchResults] = useState<GlobalSearchResult[]>([]);
+  // lncrawl is searched too, but only to mark merged rows "also on lncrawl".
+  const [lncrawlNovels, setLncrawlNovels] = useState<NovelItem[]>([]);
+  const [skippedSources, setSkippedSources] = useState<
+    (PluginItem & { error: string })[]
+  >([]);
   const [progress, setProgress] = useState(0);
 
   const { globalSearchConcurrency = 1 } = useBrowseSettings();
@@ -56,14 +73,26 @@ export const useGlobalSearch = ({
         return;
       }
       lastSearch.current = searchText;
-      const defaultResult: GlobalSearchResult[] = filteredInstalledPlugins.map(
-        plugin => ({
-          isLoading: true,
-          plugin,
-          novels: [],
-          error: null,
-        }),
+      // Sources that failed several searches in a row sit this one out.
+      const { active: searchPlugins, skipped } = partitionByHealth(
+        filteredInstalledPlugins,
       );
+      setSkippedSources(skipped);
+      setLncrawlNovels([]);
+      getPlugin(LNCRAWL_PLUGIN_ID)
+        ?.searchNovels(searchText, 1)
+        .then(novels => {
+          if (isMounted.current && lastSearch.current === searchText) {
+            setLncrawlNovels(novels);
+          }
+        })
+        .catch(() => {}); // not logged in, offline: just no marker
+      const defaultResult: GlobalSearchResult[] = searchPlugins.map(plugin => ({
+        isLoading: true,
+        plugin,
+        novels: [],
+        error: null,
+      }));
 
       setSearchResults(defaultResult.sort(novelResultSorter));
       setProgress(0);
@@ -77,6 +106,7 @@ export const useGlobalSearch = ({
             throw new Error(`Unknown plugin: ${_plugin.id}`);
           }
           const res = await plugin.searchNovels(searchText, 1);
+          recordSourceResult(_plugin.id);
 
           setSearchResults(prevState =>
             prevState
@@ -89,6 +119,7 @@ export const useGlobalSearch = ({
           );
         } catch (error: any) {
           const errorMessage = error?.message || String(error);
+          recordSourceResult(_plugin.id, errorMessage);
           setSearchResults(prevState =>
             prevState
               .map(prevResult =>
@@ -107,8 +138,8 @@ export const useGlobalSearch = ({
       }
 
       //Sort so we load the plugins results in the same order as they show on the list
-      const filteredSortedInstalledPlugins = [...filteredInstalledPlugins].sort(
-        (a, b) => a.name.localeCompare(b.name),
+      const filteredSortedInstalledPlugins = [...searchPlugins].sort((a, b) =>
+        a.name.localeCompare(b.name),
       );
 
       (async () => {
@@ -126,8 +157,7 @@ export const useGlobalSearch = ({
                 running--;
                 if (lastSearch.current === searchText) {
                   setProgress(
-                    prevState =>
-                      prevState + 1 / filteredInstalledPlugins.length,
+                    prevState => prevState + 1 / searchPlugins.length,
                   );
                 }
               })
@@ -145,9 +175,7 @@ export const useGlobalSearch = ({
             }
             await searchInPlugin(_plugin);
             if (lastSearch.current === searchText) {
-              setProgress(
-                prevState => prevState + 1 / filteredInstalledPlugins.length,
-              );
+              setProgress(prevState => prevState + 1 / searchPlugins.length);
             }
           }
         }
@@ -185,7 +213,13 @@ export const useGlobalSearch = ({
     );
   }, [searchResults, hasResultsOnly]);
 
-  return { searchResults: filteredSearchResults, globalSearch, progress };
+  return {
+    searchResults: filteredSearchResults,
+    globalSearch,
+    progress,
+    lncrawlNovels,
+    skippedSources,
+  };
 };
 
 function novelResultSorter(

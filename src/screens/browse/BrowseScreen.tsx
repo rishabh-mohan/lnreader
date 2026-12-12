@@ -11,26 +11,47 @@ import { SafeAreaView, SearchbarV2, TopTabBar } from '@components';
 import { BrowseScreenProps } from '@navigators/types';
 import { PluginsTab } from './components/PluginsTab';
 import { SourcesTab } from './components/SourcesTab';
+import { LncrawlTab } from './components/LncrawlTab';
 
 type BrowseRoute = {
-  key: 'sources' | 'plugins';
+  key: 'sources' | 'plugins' | 'lncrawl';
   title: string;
 };
 
 const routes: BrowseRoute[] = [
   { key: 'sources', title: getString('browseScreen.sources') },
   { key: 'plugins', title: getString('browseScreen.plugins') },
+  { key: 'lncrawl', title: 'lncrawl' },
 ];
+const LNCRAWL_TAB = 2;
 
 const BrowseScreen = ({ navigation }: BrowseScreenProps) => {
   const theme = useTheme();
   const { reduceAppAnimations = false } = useAppSettings();
   const { searchText, setSearchText, clearSearchbar } = useSearch();
+  // The lncrawl tab searches its server on submit; the other tabs filter as you type.
+  const [lncrawlQuery, setLncrawlQuery] = React.useState('');
+  const onChangeSearch = useCallback(
+    (text: string) => {
+      setSearchText(text);
+      if (!text) setLncrawlQuery('');
+    },
+    [setSearchText],
+  );
+  const onClearSearch = useCallback(() => {
+    clearSearchbar();
+    setLncrawlQuery('');
+  }, [clearSearchbar]);
   const layout = useWindowDimensions();
 
   const searchbarActions = useMemo(
     () =>
       [
+        {
+          accessibilityLabel: 'Browse all sources',
+          iconName: 'view-dashboard-variant',
+          onPress: () => navigation.navigate('CombinedBrowse'),
+        },
         {
           accessibilityLabel: getString('browseScreen.globalSearch'),
           iconName: 'book-search',
@@ -94,6 +115,15 @@ const BrowseScreen = ({ navigation }: BrowseScreenProps) => {
   const renderScene = useCallback(
     ({ route }: { route: BrowseRoute }) => {
       switch (route.key) {
+        case 'lncrawl':
+          return (
+            <LncrawlTab
+              navigation={navigation}
+              theme={theme}
+              query={lncrawlQuery}
+              onOpenPlugins={openPlugins}
+            />
+          );
         case 'plugins':
           return (
             <PluginsTab
@@ -113,7 +143,7 @@ const BrowseScreen = ({ navigation }: BrowseScreenProps) => {
           );
       }
     },
-    [navigation, openPlugins, searchText, theme],
+    [lncrawlQuery, navigation, openPlugins, searchText, theme],
   );
 
   const renderTabBar = useCallback(
@@ -140,10 +170,17 @@ const BrowseScreen = ({ navigation }: BrowseScreenProps) => {
     <SafeAreaView excludeBottom>
       <SearchbarV2
         searchText={searchText}
-        placeholder={getString('browseScreen.searchbar')}
+        placeholder={
+          index === LNCRAWL_TAB
+            ? getString('lncrawl.search')
+            : getString('browseScreen.searchbar')
+        }
         leftIcon="magnify"
-        onChangeText={setSearchText}
-        clearSearchbar={clearSearchbar}
+        onChangeText={onChangeSearch}
+        onSubmitEditing={() => {
+          if (index === LNCRAWL_TAB) setLncrawlQuery(searchText.trim());
+        }}
+        clearSearchbar={onClearSearch}
         theme={theme}
         rightIcons={searchbarActions}
         menuButtons={menuButtons}

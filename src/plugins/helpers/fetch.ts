@@ -6,6 +6,7 @@ import {
   noteSiteCheckDidNotHelp,
   requestChallengeVerification,
 } from './challengeVerification';
+import { ladderFetch } from '@services/network/ladder';
 
 type FetchInit = {
   headers?: Record<string, string> | Headers;
@@ -15,11 +16,16 @@ type FetchInit = {
 };
 
 const makeInit = (init?: FetchInit) => {
+  // One coherent picture: a request made by the site's own page in this
+  // device's browser. ('Accept-Language: *' and a lone Sec-Fetch-Mode are
+  // things no browser sends.)
   const defaultHeaders = {
-    Connection: 'keep-alive',
-    Accept: '*/*',
-    'Accept-Language': '*',
+    'Connection': 'keep-alive',
+    'Accept': '*/*',
+    'Accept-Language': 'en-US,en;q=0.9',
+    'Sec-Fetch-Site': 'same-origin',
     'Sec-Fetch-Mode': 'cors',
+    'Sec-Fetch-Dest': 'empty',
     'Accept-Encoding': 'gzip, deflate',
     'Cache-Control': 'max-age=0',
     'User-Agent': getUserAgent(),
@@ -70,7 +76,7 @@ const fetchPassingSiteCheck = async (
   url: string,
   init: FetchInit,
 ): Promise<Response> => {
-  const res = await fetch(url, init);
+  const res = await ladderFetch(url, init);
   if (!(await isChallengeResponse(res))) {
     return res;
   }

@@ -15,6 +15,13 @@ export const getLastUsedPluginId = (storedValue: unknown) => {
   return undefined;
 };
 
+// lncrawl mirrors novels from the other sources, so it lives in its own Browse
+// tab and stays out of the Sources list, global search and combined browse.
+export const LNCRAWL_PLUGIN_ID = 'lncrawl';
+
+export const withoutLncrawl = (plugins: readonly PluginItem[]) =>
+  plugins.filter(plugin => plugin.id !== LNCRAWL_PLUGIN_ID);
+
 export const filterInstalledPlugins = (
   installedPlugins: readonly PluginItem[],
   languagesFilter: readonly string[],

@@ -21,6 +21,7 @@ import { getLocaleLanguageName } from '@utils/constants/languages';
 
 import DiscoverCard from '../discover/DiscoverCard';
 import { buildSourceEntries, SourceEntry } from '../utils/buildBrowseEntries';
+import { withoutLncrawl } from '@hooks/persisted/pluginSelectors';
 
 interface SourcesTabProps {
   navigation: BrowseScreenProps['navigation'];
@@ -108,7 +109,11 @@ const SourceRow = memo(
 
 export const SourcesTab = memo(
   ({ navigation, onOpenPlugins, searchText, theme }: SourcesTabProps) => {
-    const installedPlugins = useFilteredInstalledPlugins();
+    const allInstalledPlugins = useFilteredInstalledPlugins();
+    const installedPlugins = useMemo(
+      () => withoutLncrawl(allInstalledPlugins),
+      [allInstalledPlugins],
+    );
     const lastUsedPluginId = useLastUsedPluginId();
     const pinnedPlugins = usePinnedPlugins();
     const { setLastUsedPluginId, togglePinPlugin } = usePluginActions();

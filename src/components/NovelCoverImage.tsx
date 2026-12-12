@@ -15,6 +15,7 @@ import { defaultCover } from '@plugins/helpers/constants';
 import type { ImageRequestInit } from '@plugins/types';
 import type { ThemeColors } from '@theme/types';
 import { useAppSettings } from '@hooks/persisted/useSettings';
+import { freshLncrawlImage } from '@services/lncrawl/cover';
 
 interface NovelCoverImageProps extends Pick<
   ImageProps,
@@ -102,11 +103,15 @@ const NovelCoverImage = ({
   transition = { duration: 150, skipOnCacheHit: 'all' },
 }: NovelCoverImageProps) => {
   const { reduceAppAnimations = false } = useAppSettings();
-  const normalizedUri = uri?.trim();
+  const { uri: normalizedUri, cacheKey } = freshLncrawlImage(uri?.trim());
   const [failedUri, setFailedUri] = useState<string>();
+  const [expoFailedUri, setExpoFailedUri] = useState<string>();
   const showPlaceholder =
     isMissingNovelCover(normalizedUri) || failedUri === normalizedUri;
+  // expo-image doesn't share the WebView cookie jar, so Cloudflare-protected
+  // covers fail there but load through RN Image once the WebView has cleared the check.
   const requiresReactNativeImage =
+    expoFailedUri === normalizedUri ||
     Boolean(requestInit?.body) ||
     Boolean(requestInit?.method && requestInit.method.toUpperCase() !== 'GET');
 
@@ -167,13 +172,10 @@ const NovelCoverImage = ({
       cachePolicy={cachePolicy}
       contentFit={contentFit}
       onLayout={onLayout}
-      onError={event => {
-        setFailedUri(normalizedUri);
-        onError?.(event);
-      }}
+      onError={() => setExpoFailedUri(normalizedUri)}
       priority={priority}
       recyclingKey={recyclingKey ?? normalizedUri}
-      source={{ headers: requestInit?.headers, uri: normalizedUri }}
+      source={{ cacheKey, headers: requestInit?.headers, uri: normalizedUri }}
       style={imageStyle}
       testID={testID}
       transition={reduceAppAnimations ? 0 : transition}

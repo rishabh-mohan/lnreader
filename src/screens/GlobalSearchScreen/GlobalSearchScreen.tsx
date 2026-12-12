@@ -18,6 +18,7 @@ import {
   SelectableChip,
 } from '@components/index';
 import GlobalSearchResultsList from './components/GlobalSearchResultsList';
+import MergedSearchResultsList from './components/MergedSearchResultsList';
 
 import { useSearch } from '@hooks';
 import { useTheme } from '@hooks/persisted';
@@ -47,6 +48,7 @@ const GlobalSearchScreen = (props: Props) => {
   const onChangeText = (text: string) => setSearchText(text);
 
   const [hasResultsOnly, setHasResultsOnly] = useState(false);
+  const [merged, setMerged] = useState(true);
   const [clipboardNovel, setClipboardNovel] = useState<
     { pluginId: string; path: string } | undefined
   >();
@@ -83,10 +85,11 @@ const GlobalSearchScreen = (props: Props) => {
     }, []),
   );
 
-  const { searchResults, progress } = useGlobalSearch({
-    defaultSearchText: searchText,
-    hasResultsOnly,
-  });
+  const { searchResults, progress, lncrawlNovels, skippedSources } =
+    useGlobalSearch({
+      defaultSearchText: searchText,
+      hasResultsOnly,
+    });
 
   const searchUrlResult = useMemo(
     () => resolveSharedUrl(searchText),
@@ -130,6 +133,16 @@ const GlobalSearchScreen = (props: Props) => {
           }
         : null;
 
+  const emptyView = (
+    <EmptyView
+      icon="__φ(．．)"
+      description={`${getString('globalSearch.searchIn')} ${getString(
+        'globalSearch.allSources',
+      )}`}
+      theme={theme}
+    />
+  );
+
   return (
     <SafeAreaView>
       <SearchbarV2
@@ -150,28 +163,41 @@ const GlobalSearchScreen = (props: Props) => {
       {progress > 0 ? (
         <View style={styles.filterContainer}>
           <SelectableChip
-            label="Has results"
-            selected={hasResultsOnly}
-            icon="filter-variant"
+            label="Merged"
+            selected={merged}
+            icon="call-merge"
             showCheckIcon={false}
             theme={theme}
-            onPress={() => setHasResultsOnly(!hasResultsOnly)}
+            onPress={() => setMerged(!merged)}
             mode="outlined"
           />
+          {merged ? null : (
+            <SelectableChip
+              label="Has results"
+              selected={hasResultsOnly}
+              icon="filter-variant"
+              showCheckIcon={false}
+              theme={theme}
+              onPress={() => setHasResultsOnly(!hasResultsOnly)}
+              mode="outlined"
+            />
+          )}
         </View>
       ) : null}
-      <GlobalSearchResultsList
-        searchResults={searchResults}
-        ListEmptyComponent={
-          <EmptyView
-            icon="__φ(．．)"
-            description={`${getString('globalSearch.searchIn')} ${getString(
-              'globalSearch.allSources',
-            )}`}
-            theme={theme}
-          />
-        }
-      />
+      {merged ? (
+        <MergedSearchResultsList
+          searchResults={searchResults}
+          lncrawlNovels={lncrawlNovels}
+          skippedSources={skippedSources}
+          searchText={searchText}
+          ListEmptyComponent={emptyView}
+        />
+      ) : (
+        <GlobalSearchResultsList
+          searchResults={searchResults}
+          ListEmptyComponent={emptyView}
+        />
+      )}
       {openNovelOffer ? (
         <AnimatedFAB
           entering={SlideInRight.duration(250)}

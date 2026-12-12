@@ -11,6 +11,7 @@ import {
 } from '@database/queries/ChapterQueries';
 
 import { fetchNovel, fetchPage } from '@services/plugin/fetch';
+import { mirrorToLncrawl } from '@services/lncrawl/mirror';
 import { parseChapterNumber } from '@utils/parseChapterNumber';
 
 import {
@@ -289,6 +290,8 @@ export const migrateNovel = async (
     }
     return { fromChapters: sourceChapters, matches: chapterMatches };
   });
+  mirrorToLncrawl([fromNovel], false);
+  mirrorToLncrawl([toNovel!]);
 
   const fromPersistenceInput: NovelPersistenceInput = {
     pluginId: fromNovel.pluginId,

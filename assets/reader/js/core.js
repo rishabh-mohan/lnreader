@@ -57,9 +57,17 @@ window.reader = new (function () {
   this.strings = strings;
 
   /** Called by the app once the neighbouring chapters have been resolved. */
-  this.setAdjacentChapters = ({ nextChapter, prevChapter, strings: texts }) => {
+  this.setAdjacentChapters = ({
+    nextChapter,
+    prevChapter,
+    chaptersLeft,
+    msPerChapter,
+    strings: texts,
+  }) => {
     this.nextChapter = nextChapter ?? undefined;
     this.prevChapter = prevChapter ?? undefined;
+    this.chaptersLeft = chaptersLeft ?? undefined;
+    this.msPerChapter = msPerChapter ?? undefined;
     Object.assign(this.strings, texts);
     this.adjacentVersion.val++;
   };

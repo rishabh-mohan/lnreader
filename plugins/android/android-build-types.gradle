@@ -7,7 +7,33 @@ react {
     hermesFlags = ["-O", "-output-source-map"]
 }
 
+// The personal build's key lives outside the repo, in ~/.gradle/gradle.properties.
+// Without it the personal build falls back to the debug key.
+def personalStoreFile = findProperty("LNREADER_PERSONAL_STORE_FILE")
+
+// Windows: release native builds under a deep checkout overflow the 260-char
+// path limit in ninja. A short LNREADER_CXX_DIR (e.g. C:/lnrx) moves them out.
+def cxxDir = findProperty("LNREADER_CXX_DIR")
+
 android {
+    if (cxxDir) {
+        externalNativeBuild {
+            cmake {
+                buildStagingDirectory = file(cxxDir)
+            }
+        }
+    }
+    signingConfigs {
+        if (personalStoreFile) {
+            personal {
+                storeFile file(personalStoreFile)
+                storePassword findProperty("LNREADER_PERSONAL_STORE_PASSWORD")
+                keyAlias findProperty("LNREADER_PERSONAL_KEY_ALIAS")
+                keyPassword findProperty("LNREADER_PERSONAL_KEY_PASSWORD")
+            }
+        }
+    }
+
     defaultConfig {
         // Library resources (Material Components, RN, play-services) only for
         // languages the app itself ships (src/i18n/languages/*); other locales
@@ -38,6 +64,17 @@ android {
             versionNameSuffix "-pre-release"
             signingConfig signingConfigs.debug
             resValue "string", "app_name", "LNReader Preview"
+        }
+
+        // Personal fork build: a standalone app (JS bundled in) that installs
+        // beside the official app and the debug build.
+        personal {
+            initWith release
+            matchingFallbacks = ["release"]
+            applicationIdSuffix ".personal"
+            versionNameSuffix "-personal"
+            signingConfig personalStoreFile ? signingConfigs.personal : signingConfigs.debug
+            resValue "string", "app_name", "LNReader+"
         }
     }
 }

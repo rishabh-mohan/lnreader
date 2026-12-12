@@ -46,6 +46,10 @@ import useCustomCode from './Hooks/useCustomCode';
 import useTextModifications from './Hooks/useTextModifications';
 import { buildTtsQueueFromHtml, ttsQueueProgress } from '../utils/ttsQueue';
 import { applyTextModifications } from '@utils/customCode';
+import {
+  applyGlossary,
+  getEffectiveGlossary,
+} from '@services/glossary/glossary';
 import TtsSleepTimerDialog from './TtsSleepTimerDialog';
 import {
   ChapterPayload,
@@ -130,10 +134,13 @@ const buildAdjacentChapterScript = (
   chapterName?: string,
   nextChapter?: ChapterInfo,
   prevChapter?: ChapterInfo,
+  estimate?: { chaptersLeft: number; msPerChapter?: number },
 ) => `
   window.reader?.setAdjacentChapters?.(${JSON.stringify({
     nextChapter,
     prevChapter,
+    chaptersLeft: estimate?.chaptersLeft,
+    msPerChapter: estimate?.msPerChapter,
     strings: {
       // Infinite scrolling changes the chapter being read without rebuilding
       // the document the original string was baked into.
@@ -143,6 +150,11 @@ const buildAdjacentChapterScript = (
       }),
       nextChapter: getString('readerScreen.nextChapter', {
         name: nextChapter?.name,
+      }),
+      // %{time} and %{count} are filled in by the page, which knows the chapter's length.
+      finishEstimate: getString('readerScreen.finishEstimate', {
+        time: '%{time}',
+        chapters: '%{chapters}',
       }),
     },
   })});
@@ -220,6 +232,7 @@ const WebViewReader: React.FC<WebViewReaderProps> = ({
     dropChapters,
     nextChapter,
     prevChapter,
+    finishEstimate,
     webViewRef,
     onUserInteraction,
     isTTSReadingRef,
@@ -312,7 +325,7 @@ const WebViewReader: React.FC<WebViewReaderProps> = ({
     confirmTextAction,
     dismissTextAction,
     eventTextAction,
-  } = useTextModifications(html, webViewRef);
+  } = useTextModifications(html, webViewRef, novel);
   const isRemovingText = pendingTextAction?.type === 'remove';
 
   const [readerSettings, setReaderSettings] = useState(readReaderSettings);
@@ -393,10 +406,13 @@ const WebViewReader: React.FC<WebViewReaderProps> = ({
         }
 
         const settings = readerSettingsRef.current;
-        const backgroundHtml = applyTextModifications(
-          loaded.html,
-          settings.removeText,
-          settings.replaceText,
+        const backgroundHtml = applyGlossary(
+          applyTextModifications(
+            loaded.html,
+            settings.removeText,
+            settings.replaceText,
+          ),
+          getEffectiveGlossary(novel),
         );
         const queue = buildTtsQueueFromHtml(backgroundHtml);
         if (queue.length === 0) {
@@ -443,8 +459,7 @@ const WebViewReader: React.FC<WebViewReaderProps> = ({
     cancelSleepTimer,
     loadQueue,
     navigateChapter,
-    novel?.cover,
-    novel?.name,
+    novel,
     sleepTimer.expired,
     stopTts,
     ttsState,
@@ -498,12 +513,13 @@ const WebViewReader: React.FC<WebViewReaderProps> = ({
       chapter.name,
       nextChapter,
       prevChapter,
+      finishEstimate,
     );
     // Kept for onLoadEnd: an update that lands before the document is ready is
     // dropped by the WebView, so it is replayed once the page has loaded.
     adjacentChapterScriptRef.current = script;
     webViewRef.current?.injectJavaScript(script);
-  }, [chapter.name, nextChapter, prevChapter, webViewRef]);
+  }, [chapter.name, nextChapter, prevChapter, finishEstimate, webViewRef]);
 
   useEffect(() => {
     const mmkvListener = MMKVStorage.addOnValueChangedListener(key => {
@@ -685,10 +701,13 @@ const WebViewReader: React.FC<WebViewReaderProps> = ({
           ? buildChapterPayload({
               chapter: rebuildTarget.chapter,
               novel,
-              html: applyTextModifications(
-                rebuildTarget.html,
-                readerSettingsRef.current.removeText,
-                readerSettingsRef.current.replaceText,
+              html: applyGlossary(
+                applyTextModifications(
+                  rebuildTarget.html,
+                  readerSettingsRef.current.removeText,
+                  readerSettingsRef.current.replaceText,
+                ),
+                getEffectiveGlossary(novel),
               ),
               nextChapterScreenVisible: nextChapterScreenVisible.current,
             })
@@ -936,7 +955,10 @@ const WebViewReader: React.FC<WebViewReaderProps> = ({
       inject('append', {
         afterChapterId: chapterId,
         chapter: next.chapter,
-        html: applyTextModifications(next.html, removeText, replaceText),
+        html: applyGlossary(
+          applyTextModifications(next.html, removeText, replaceText),
+          getEffectiveGlossary(novel),
+        ),
       });
     } catch (e) {
       recordNonFatalError('reader.infiniteScroll', e);
@@ -1201,9 +1223,11 @@ const WebViewReader: React.FC<WebViewReaderProps> = ({
         <Dialog.Header>
           <Dialog.Title>
             {getString(
-              isRemovingText
-                ? 'customCodeSettings.removeText'
-                : 'common.replaceText',
+              pendingTextAction?.type === 'glossary'
+                ? 'glossary.add'
+                : isRemovingText
+                  ? 'customCodeSettings.removeText'
+                  : 'common.replaceText',
             )}
           </Dialog.Title>
           {isRemovingText ? (

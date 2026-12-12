@@ -22,6 +22,7 @@ import MoreStack from './MoreStack';
 
 import BrowseSourceScreen from '../screens/BrowseSourceScreen/BrowseSourceScreen';
 import GlobalSearchScreen from '../screens/GlobalSearchScreen/GlobalSearchScreen';
+import CombinedBrowseScreen from '../screens/browse/combined/CombinedBrowseScreen';
 import Migration from '../screens/browse/migration/Migration';
 import SourceNovels from '../screens/browse/SourceNovels';
 import MigrateNovel from '../screens/browse/migration/MigrationNovels';
@@ -159,6 +160,10 @@ const MainNavigator = () => {
             <Stack.Screen
               name="GlobalSearchScreen"
               component={GlobalSearchScreen}
+            />
+            <Stack.Screen
+              name="CombinedBrowse"
+              component={CombinedBrowseScreen}
             />
             <Stack.Screen name="Migration" component={Migration} />
             <Stack.Screen name="SourceNovels" component={SourceNovels} />

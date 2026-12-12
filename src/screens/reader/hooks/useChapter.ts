@@ -2,7 +2,9 @@ import {
   getChapter as getDbChapter,
   getChapterByPath,
   getChapterCount,
+  getChaptersAfterCount,
   getNextChapter,
+  getRecentChapterReadingTime,
   getPrevChapter,
   insertChapters,
 } from '@database/queries/ChapterQueries';
@@ -86,6 +88,14 @@ export default function useChapter(
 
   const [[nextChapter, prevChapter], setAdjacentChapter] =
     useState<AdjacentChapters>(NO_ADJACENT_CHAPTERS);
+  /**
+   * For the reader's time-to-finish estimate: chapters after the current one,
+   * and how long a chapter of this novel has recently taken (when known).
+   */
+  const [finishEstimate, setFinishEstimate] = useState<{
+    chaptersLeft: number;
+    msPerChapter?: number;
+  }>();
   const {
     autoScroll,
     autoScrollInterval,
@@ -348,6 +358,22 @@ export default function useChapter(
         }
       };
 
+      Promise.all([
+        getChaptersAfterCount(
+          chap.novelId,
+          chap.position!,
+          chap.page ?? '',
+          excludedScanlators,
+        ),
+        getRecentChapterReadingTime(chap.novelId),
+      ])
+        .then(([left, msPerChapter]) => {
+          if (!isStale()) {
+            setFinishEstimate({ chaptersLeft: left, msPerChapter });
+          }
+        })
+        .catch(() => {});
+
       try {
         const [nextChapResult, prevChapResult] = await Promise.all([
           getNextChapter(
@@ -473,6 +499,7 @@ export default function useChapter(
         setDocumentChapter(chap);
         setChapterText(html);
         setAdjacentChapter(NO_ADJACENT_CHAPTERS);
+        setFinishEstimate(undefined);
         setLoading(false);
 
         void resolveAdjacentChapters(chap);
@@ -762,6 +789,7 @@ export default function useChapter(
       chapter,
       nextChapter,
       prevChapter,
+      finishEstimate,
       error,
       loading,
       chapterText,
@@ -789,6 +817,7 @@ export default function useChapter(
       chapter,
       nextChapter,
       prevChapter,
+      finishEstimate,
       error,
       loading,
       chapterText,

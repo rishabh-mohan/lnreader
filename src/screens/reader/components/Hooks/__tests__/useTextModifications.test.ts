@@ -8,6 +8,7 @@ jest.mock('@hooks/persisted/useSettings', () => ({
 }));
 
 describe('Reader text actions', () => {
+  const novel = { pluginId: 'test', path: '/test' };
   const setChapterReaderSettings = jest.fn();
   const injectJavaScript = jest.fn();
   const webViewRef = {
@@ -23,11 +24,11 @@ describe('Reader text actions', () => {
     } as unknown as ReturnType<typeof useChapterReaderSettings>);
   });
 
-  it.each(['remove', 'replace'] as const)(
+  it.each(['remove', 'replace', 'glossary'] as const)(
     'leaves the chapter and settings untouched when the user cancels %s',
     type => {
       const { result } = renderHook(() =>
-        useTextModifications('<p>Selected text</p>', webViewRef),
+        useTextModifications('<p>Selected text</p>', webViewRef, novel),
       );
       act(() => {
         result.current.eventTextAction({
@@ -70,7 +71,7 @@ describe('Reader text actions', () => {
     },
   ])('applies $type when the user confirms', ({ type, settings, script }) => {
     const { result } = renderHook(() =>
-      useTextModifications('<p>Selected text</p>', webViewRef),
+      useTextModifications('<p>Selected text</p>', webViewRef, novel),
     );
     act(() => {
       result.current.eventTextAction({

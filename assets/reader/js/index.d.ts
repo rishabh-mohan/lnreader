@@ -25,21 +25,29 @@ export interface Reader {
   chapter: ChapterInfo;
   nextChapter?: ChapterInfo;
   prevChapter?: ChapterInfo;
+  /** Chapters after this one; drives the time-to-finish estimate. */
+  chaptersLeft?: number;
+  /** Median time the reader recently spent on a chapter of this novel. */
+  msPerChapter?: number;
   autoSaveInterval: number;
   rawHTML: string;
   strings: {
     finished: string;
     nextChapter: string;
     noNextChapter: string;
+    finishEstimate?: string;
     removeText: string;
     replaceText: string;
     saveImage: string;
     close: string;
+    glossaryText: string;
   };
 
   setAdjacentChapters: (adjacent: {
     nextChapter?: ChapterInfo;
     prevChapter?: ChapterInfo;
+    chaptersLeft?: number;
+    msPerChapter?: number;
     strings?: Partial<Reader['strings']>;
   }) => void;
 

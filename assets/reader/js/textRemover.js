@@ -36,6 +36,18 @@ window.textRemover = new (function () {
         },
         reader.strings.replaceText,
       ),
+      button(
+        {
+          type: 'button',
+          onclick: e => {
+            if (reader.hidden.val) {
+              e.stopPropagation();
+            }
+            postSelection('glossary');
+          },
+        },
+        reader.strings.glossaryText,
+      ),
     );
 
     document.body.appendChild(selectionUI);
@@ -145,6 +157,15 @@ window.textRemover = new (function () {
     window.getSelection().removeAllRanges();
   }
 
+  function postSelection(action) {
+    const selectedText = getSelectedText();
+    if (selectedText) {
+      reader.post({ type: 'text-action', data: { [action]: selectedText } });
+    }
+    hideSelectionUI();
+    window.getSelection().removeAllRanges();
+  }
+
   function replaceSelectedText() {
     const selectedText = getSelectedText();
     if (selectedText) {
@@ -232,4 +253,35 @@ window.textRemover.performRemove = function (text) {
 
 window.textRemover.performReplace = function (from, to) {
   window.textRemover.replaceInChapters(from, to);
+};
+
+/**
+ * Apply one new glossary term live: text nodes only, so tags and attributes
+ * stay intact (same rule as applyGlossary on the RN side).
+ */
+// Same whole-word rule as termPattern in src/services/glossary/glossary.ts.
+function glossaryPattern(term) {
+  const word = 'A-Za-z0-9\\u00C0-\\u024F';
+  const isWord = c => new RegExp('[' + word + ']').test(c);
+  return new RegExp(
+    (isWord(term[0]) ? '(?<![' + word + '])' : '') +
+      term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') +
+      (isWord(term[term.length - 1]) ? '(?![' + word + '])' : ''),
+    'g',
+  );
+}
+
+window.textRemover.performGlossary = function (from, to) {
+  const el = document.querySelector('#LNReader-chapter');
+  if (!el || !from) return;
+  const re = glossaryPattern(from);
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    re.lastIndex = 0;
+    if (re.test(n.nodeValue)) {
+      // A function, so `$` in the replacement is taken literally.
+      n.nodeValue = n.nodeValue.replace(re, () => to);
+    }
+  }
+  reader.rawHTML = el.innerHTML;
 };

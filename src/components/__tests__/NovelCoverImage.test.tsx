@@ -50,7 +50,7 @@ describe('NovelCoverImage', () => {
     expectPlaceholder(theme.background, theme.onSurfaceVariant);
   });
 
-  it('shows the dark placeholder when loading fails in dark mode', () => {
+  it('retries with React Native Image, then shows the placeholder when that fails too', () => {
     render(
       <NovelCoverImage
         testID="novel-cover"
@@ -69,6 +69,15 @@ describe('NovelCoverImage', () => {
     expect(screen.getByTestId('novel-cover')).toHaveStyle({
       backgroundColor: darkTheme.surfaceContainerHigh,
     });
+
+    fireEvent(screen.getByTestId('novel-cover'), 'error', {
+      nativeEvent: { error: 'Failed to load image' },
+    });
+
+    // RN Image takes a single source object rather than expo-image's array.
+    expect(screen.getByTestId('novel-cover').props.source).toEqual(
+      expect.objectContaining({ uri: 'https://example.com/broken.webp' }),
+    );
 
     fireEvent(screen.getByTestId('novel-cover'), 'error', {
       nativeEvent: { error: 'Failed to load image' },

@@ -551,6 +551,42 @@
     "secureScreen": "Secure screen",
     "secureScreenDesc": "Hide app content in recent apps and block screenshots and screen recordings"
   },
+  "sourceHealth": {
+    "skipped": "%{count} skipped: failed 3 times in a row (retried after a day)",
+    "tryAgain": "Try again",
+    "willRetry": "%{name} will be included next time"
+  },
+  "merge": {
+    "start": "Merge with another result…",
+    "pick": "Tap the result that is the same novel as \"%{name}\"",
+    "merged": "Merged into \"%{name}\"",
+    "undo": "Undo merges into this",
+    "split": "Not the same novel",
+    "rejoin": "Same novel after all"
+  },
+  "lncrawl": {
+    "notInstalled": "lncrawl isn't installed. Add your personal repository under Browse → ⋮ → Repositories, then install lncrawl from the Plugins tab.",
+    "login": "Login settings",
+    "search": "Search lncrawl",
+    "catalogue": "All novels",
+    "backfilled": "Added %{count} library novels to your lncrawl \"lnreader\" library"
+  },
+  "glossary": {
+    "title": "Glossary",
+    "add": "Add to glossary",
+    "empty": "No terms yet. Select text in the reader and tap Glossary, or add one here.",
+    "term": "Term in the text",
+    "replacement": "Show as",
+    "import": "Import from clipboard",
+    "export": "Copy to clipboard",
+    "imported": "Imported %{count} terms",
+    "importFailed": "Clipboard has no glossary. Use JSON {\"term\": \"replacement\"} or one \"term = replacement\" per line.",
+    "exported": "Copied %{count} terms",
+    "clear": "Delete all",
+    "readerNote": "Changes apply when a chapter is opened. Terms in All novels apply everywhere; this novel's own terms win.",
+    "thisNovel": "This novel",
+    "allNovels": "All novels"
+  },
   "globalSearch": {
     "allSources": "all sources",
     "searchIn": "Search a novel in",
@@ -807,6 +843,7 @@
     "imageNotSaved": "Image not saved",
     "imageSaved": "Image saved",
     "loadingNextChapter": "Loading the next chapter…",
+    "finishEstimate": "About %{time} to finish (%{chapters} chapters left)",
     "nextChapter": "Next: %{name}",
     "nextChapterLoadFailed": "Couldn't load the next chapter",
     "noNextChapter": "There's no next chapter",

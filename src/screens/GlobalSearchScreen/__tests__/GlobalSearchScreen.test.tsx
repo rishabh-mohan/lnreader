@@ -169,6 +169,7 @@ jest.mock('../hooks/useGlobalSearch', () => ({
 }));
 
 jest.mock('../components/GlobalSearchResultsList', () => () => null);
+jest.mock('../components/MergedSearchResultsList', () => () => null);
 
 jest.mock('@plugins/pluginManager', () => ({
   INSTALLED_PLUGINS_KEY: 'INSTALL_PLUGINS',
